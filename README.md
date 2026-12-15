@@ -89,7 +89,7 @@ API 키를 교체할 때는 `ANTHROPIC_API_KEY`와 `ANTHROPIC_API_KEY_EXPIRES_AT
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env   # ANTHROPIC_API_KEY, GITHUB_TOKEN(`gh auth token` 값)을 채운다
-.venv/bin/python review.py --repo mash-up-kr/mashup_Android --pr <번호> --dry-run
+.venv/bin/python review.py --repo mash-up-branding/mashup_Android --pr <번호> --dry-run
 ```
 
 `.env`는 git에 올리지 않는다. 셸에 같은 이름의 환경 변수가 있으면 그 값이 우선한다. GitHub Actions에서는 `.env` 없이 시크릿이 환경 변수로 들어온다.
