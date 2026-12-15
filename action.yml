@@ -1,0 +1,69 @@
+name: 리뷰매숑이
+description: Claude API로 PR을 리뷰하고 요약 코멘트, 인라인 코멘트, check run을 남긴다.
+
+inputs:
+  pr-number:
+    description: 리뷰할 PR 번호
+    required: true
+  client-id:
+    description: GitHub App Client ID
+    required: true
+  private-key:
+    description: GitHub App private key
+    required: true
+  anthropic-api-key:
+    description: Claude API 키
+    required: true
+  api-key-expires-at:
+    description: API 키 만료일(YYYY-MM-DD). 만료 14일 전부터 요약에 경고를 남긴다
+    required: false
+    default: ''
+  dry-run:
+    description: "'true'면 게시하지 않고 결과만 출력한다"
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # 토큰 범위는 호출한 레포 하나로 한정한다
+    - id: app-token
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        client-id: ${{ inputs.client-id }}
+        private-key: ${{ inputs.private-key }}
+        owner: ${{ github.repository_owner }}
+        repositories: ${{ github.event.repository.name }}
+
+    # pip 캐시는 쓰지 않는다. setup-python은 GITHUB_WORKSPACE 밖의 파일(action_path)로 캐시 키를 만들지 못한다
+    - id: python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.15'
+
+    - name: 의존성 설치
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        PYTHON: ${{ steps.python.outputs.python-path }}
+      run: |
+        "$PYTHON" -m venv "$RUNNER_TEMP/reviewbot-venv"
+        "$RUNNER_TEMP/reviewbot-venv/bin/pip" install --quiet --disable-pip-version-check -r "$ACTION_PATH/requirements.txt"
+
+    # PR 코드를 checkout하거나 실행하지 않는다. 봇은 GitHub API로만 읽는다
+    - name: 리뷰
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        DRY_RUN: ${{ inputs.dry-run }}
+        GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        ANTHROPIC_API_KEY_EXPIRES_AT: ${{ inputs.api-key-expires-at }}
+      run: |
+        args=(--repo "$REPO" --pr "$PR_NUMBER")
+        if [ "$DRY_RUN" = "true" ]; then
+          args+=(--dry-run)
+        fi
+        "$RUNNER_TEMP/reviewbot-venv/bin/python" "$ACTION_PATH/review.py" "${args[@]}"
