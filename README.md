@@ -1,6 +1,6 @@
 # 리뷰매숑이 (android-review-bot)
 
-Claude API로 Android PR을 리뷰하는 GitHub Actions 봇이다. 모델은 결과를 JSON으로만 돌려주고, 검증·게시·최종 판단은 봇 코드가 한다. 설계는 [mashup_Android의 AI PR 리뷰 봇 기획서](https://github.com/mash-up-kr/mashup_Android/blob/develop/docs/ai/pr-review-bot-plan.md)를 따른다.
+Claude API로 Android PR을 리뷰하는 GitHub Actions 봇이다. 모델은 결과를 JSON으로만 돌려주고, 검증·게시·최종 판단은 봇 코드가 한다.
 
 | 파일 | 역할 |
 |---|---|
