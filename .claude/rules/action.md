@@ -19,6 +19,7 @@ paths:
 - 앱 레포 워크플로(README 예시와 실제 `pr-review.yml`)에서 아래 조건을 빼지 않는다. 이유는 [`docs/security.md`](../../docs/security.md), 각 조건의 역할은 [`docs/review-flow.md`](../../docs/review-flow.md#트리거)에 있다.
   - fork 제외: `github.event.pull_request.head.repo.full_name == github.repository`
   - 재리뷰 작성자 제한: `github.event.comment.user.login == 'JaesungLeee'`
+  - recheck job: `github.event.workflow_run.event == 'pull_request'`, fork 제외 `github.event.workflow_run.head_repository.full_name == github.repository`, `anthropic-api-key`를 넘기지 않음
   - 워크플로 권한: `permissions: {}`
   - concurrency는 job 단위로 건다
 

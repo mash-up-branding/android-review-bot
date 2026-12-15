@@ -71,4 +71,7 @@ def review_pull_request(gh: GitHub, number: int, run_id: str) -> Review:
         review.findings = place_findings(result.get("findings", []), pr.files)
     except ReviewSkipped as e:
         review.skipped = str(e)
+    # 리뷰 도중 CI가 끝났을 수 있으니 게시 직전에 ②를 다시 읽는다
+    review.ci = ci_status(gh, pr.head_sha)
+    print(f"[collect] ci={review.ci} (게시 직전)")
     return review

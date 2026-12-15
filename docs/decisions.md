@@ -5,6 +5,7 @@
 | 방식 | 봇 코드 + Claude API, Actions에서 실행 | [overview.md](overview.md#방식-선택) |
 | 봇 위치 | 별도 봇 레포, 앱 레포가 composite action으로 커밋 SHA 고정 호출 | [overview.md](overview.md#봇-레포-분리) |
 | 트리거 | `pull_request` | public 레포에서 `pull_request_target`이 기본 정책으로 막힌다([security.md](security.md#pull_request를-쓰는-이유)) |
+| CI 완료 후 판단 | `workflow_run`으로 ②만 다시 읽어 요약 03 줄과 체크를 갱신. Claude 호출 없음 | 리뷰가 CI보다 먼저 끝나 `본인 재확인`으로 남는 경우가 많다. push마다 리뷰하지 않는 원칙은 지키고 비용 없이 판단만 맞춘다 |
 | 봇 이름 | 리뷰매숑이 | 재리뷰 트리거는 `@리뷰매숑이 review` |
 | 체크·마커 이름 | `pr-review` | 앱 레포 워크플로 이름(`pr-review.yml`, PR Review)에 맞춘다 |
 | 모델 | Opus 5.5, effort `high` | 2주 운영 후 Sonnet 5.5와 품질·비용을 비교해 정한다 |
@@ -19,13 +20,13 @@
 |---|---|---|
 | 봇 | 봇 코드, `prompt.md`, `severity.md`, composite action | 완료 (이 레포) |
 | 앱 레포 연결 | `pr-review.yml` | 완료 |
+| CI 완료 후 재판정 | 봇 `mode: recheck`([review-flow.md](review-flow.md#ci-완료-후-재판정)), 앱 레포 `pr-review.yml`의 `recheck` job | 봇 완료, 앱 레포 진행 중 |
 | 기준 문서 | 앱 레포 `AGENTS.md`, `CLAUDE.md`, `docs/ai/` | 예정 |
 | Rule 개선 | `rule-report` 스킬, 과거 리뷰 첫 수확으로 만든 초기 Rule | 예정 |
 | 운영 | 2주 실측 후 모델·effort·한도 조정. `ai-feedback` 수집으로 운영하고, 필요하면 경로별 Rule을 늘린다 | 예정 |
 
 ## 아직 하지 않은 것
 
-- **CI 완료 후 판단 갱신.** 앱 레포의 `Android CI`·`Lint Check`가 끝나면 `workflow_run`으로 ②만 다시 확인해 최종 판단과 체크를 갱신하려 했다(Claude 호출 없음). 지금은 앱 레포와 봇 레포 어디에도 이 흐름이 없어서, CI보다 먼저 끝난 리뷰는 `본인 재확인`으로 남는다. 요약 마커에 ①③ 값(`allowed`, `serious`, `skipped`)을 남기는 것은 이 흐름을 위한 것이다.
 - **Claude 판단 허용 유형.** 실험 분기 정리처럼 Claude가 판단해야 하는 허용 변경 유형([review-flow.md](review-flow.md#최종-판단)).
 
 ## 범위 밖

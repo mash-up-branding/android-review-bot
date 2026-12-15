@@ -8,6 +8,25 @@ from ..review import Review
 from .render import inline_body, render_summary
 
 
+def find_summary_comment(gh: GitHub, number: int) -> dict | None:
+    """봇 계정이 쓴 코멘트 중 요약 마커가 있는 것."""
+    return next(
+        (c for c in gh.get_all(f"issues/{number}/comments")
+         if c["user"]["type"] == "Bot" and SUMMARY_MARKER in (c.get("body") or "")),
+        None,
+    )
+
+
+def create_check(gh: GitHub, sha: str, verdict: str, conclusion: str, body: str) -> None:
+    gh.send("POST", "check-runs", {
+        "name": CHECK_NAME,
+        "head_sha": sha,
+        "status": "completed",
+        "conclusion": conclusion,
+        "output": {"title": verdict, "summary": body},
+    })
+
+
 def publish(gh: GitHub, review: Review) -> None:
     pr = review.pr
     inline = [f for f in review.findings if f.inline]
@@ -25,25 +44,21 @@ def publish(gh: GitHub, review: Review) -> None:
                 f.inline = False
 
     body = render_summary(review)
-    existing = next(
-        (c for c in gh.get_all(f"issues/{pr.number}/comments")
-         if c["user"]["type"] == "Bot" and SUMMARY_MARKER in (c.get("body") or "")),
-        None,
-    )
+    existing = find_summary_comment(gh, pr.number)
     if existing:
         gh.send("PATCH", f"issues/comments/{existing['id']}", {"body": body})
     else:
         gh.send("POST", f"issues/{pr.number}/comments", {"body": body})
 
     verdict, conclusion = review.verdict
-    gh.send("POST", "check-runs", {
-        "name": CHECK_NAME,
-        "head_sha": pr.head_sha,
-        "status": "completed",
-        "conclusion": conclusion,
-        "output": {"title": verdict, "summary": body},
-    })
+    create_check(gh, pr.head_sha, verdict, conclusion, body)
     print(f"[publish] 인라인 {sum(f.inline for f in review.findings)}건, 요약 갱신, {CHECK_NAME}={conclusion}")
+
+
+def publish_recheck(gh: GitHub, comment_id: int, sha: str, verdict: str, conclusion: str, body: str) -> None:
+    gh.send("PATCH", f"issues/comments/{comment_id}", {"body": body})
+    create_check(gh, sha, verdict, conclusion, body)
+    print(f"[publish] 요약 03·② 갱신, {CHECK_NAME}={conclusion}")
 
 
 def print_dry_run(review: Review) -> None:
