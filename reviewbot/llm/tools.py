@@ -91,7 +91,7 @@ class RepoSnapshot:
 
     @functools.cached_property
     def texts(self) -> dict[str, str]:
-        """소스 압축 파일을 받아 텍스트 파일 내용만 메모리에 둔다. 실행하지 않고 읽기만 한다."""
+        """소스 압축 파일을 받아 텍스트 파일 내용만 메모리에 둔다."""
         response = self.gh.get(f"tarball/{self.sha}", stream=True)
         texts = {}
         with tarfile.open(fileobj=response.raw, mode="r|gz") as archive:

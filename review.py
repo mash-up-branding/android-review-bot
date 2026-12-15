@@ -1,7 +1,4 @@
-"""리뷰매숑이 진입점. 구현은 reviewbot 패키지에 있다(reviewbot/cli.py 참고).
-
-    python review.py --pr 123 [--repo owner/name] [--dry-run]
-"""
+"""리뷰매숑이 진입점. 구현과 사용법은 reviewbot/cli.py에 있다."""
 
 import sys
 
