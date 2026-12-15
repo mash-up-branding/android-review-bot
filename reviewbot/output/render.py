@@ -7,7 +7,7 @@ from ..review import Finding, Review
 
 
 def marker(**values) -> str:
-    return "<!-- ai-review " + " ".join(f"{k}={v}" for k, v in values.items()) + " -->"
+    return "<!-- pr-review " + " ".join(f"{k}={v}" for k, v in values.items()) + " -->"
 
 
 def inline_body(review: Review, finding: Finding) -> str:

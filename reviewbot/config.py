@@ -25,8 +25,8 @@ MAX_SEARCH_LINE_CHARS = 200
 MAX_SEARCH_FILE_BYTES = 1_000_000
 
 REQUIRED_CHECKS = ("build", "lint")
-CHECK_NAME = "ai-review"
-SUMMARY_MARKER = "<!-- ai-review-summary"
+CHECK_NAME = "pr-review"
+SUMMARY_MARKER = "<!-- pr-review-summary"
 SEVERITIES = ("Critical", "High", "Medium", "Low")
 INLINE_SEVERITIES = ("Critical", "High")
 

@@ -31,7 +31,7 @@ Claude API로 Android PR을 리뷰하는 GitHub Actions 봇이다. 모델은 결
 앱 레포 워크플로에서 이 레포를 composite action으로 부른다. 액션을 부르면 그 커밋의 봇 코드가 함께 내려오므로 봇 레포를 따로 checkout하지 않는다. 액션은 PR 코드를 checkout하거나 실행하지 않고 GitHub API로만 읽는다.
 
 ```yaml
-name: AI Review
+name: PR Review
 
 on:
   pull_request_target:
@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}  # 쓰기는 모두 App 토큰으로 한다
     concurrency:
-      group: ai-review-${{ github.repository }}-${{ github.event.pull_request.number || github.event.issue.number }}
+      group: pr-review-${{ github.repository }}-${{ github.event.pull_request.number || github.event.issue.number }}
       cancel-in-progress: true
     timeout-minutes: 20
     steps:
