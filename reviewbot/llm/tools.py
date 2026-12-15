@@ -199,3 +199,5 @@ def run_tool(repo: RepoSnapshot, name: str, tool_input: dict) -> tuple[str, bool
         return f"잘못된 요청: {e}", True
     except requests.RequestException as e:
         return f"읽기 실패: {e}", True
+    except Exception as e:  # tarball 스트림의 urllib3·tarfile 오류
+        return f"읽기 실패: {type(e).__name__}: {e}", True
