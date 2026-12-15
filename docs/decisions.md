@@ -20,7 +20,7 @@
 |---|---|---|
 | 봇 | 봇 코드, `prompt.md`, `severity.md`, composite action | 완료 (이 레포) |
 | 앱 레포 연결 | `pr-review.yml` | 완료 |
-| CI 완료 후 재판정 | 봇 `mode: recheck`([review-flow.md](review-flow.md#ci-완료-후-재판정)), 앱 레포 `pr-review.yml`의 `recheck` job | 봇 완료, 앱 레포 진행 중 |
+| CI 완료 후 재판정 | 봇 `mode: recheck`([review-flow.md](review-flow.md#ci-완료-후-재판정)), 앱 레포 `pr-review.yml`의 `recheck` job | 완료 |
 | 기준 문서 | 앱 레포 `AGENTS.md`, `CLAUDE.md`, `docs/ai/` | 예정 |
 | Rule 개선 | `rule-report` 스킬, 과거 리뷰 첫 수확으로 만든 초기 Rule | 예정 |
 | 운영 | 2주 실측 후 모델·effort·한도 조정. `ai-feedback` 수집으로 운영하고, 필요하면 경로별 Rule을 늘린다 | 예정 |
