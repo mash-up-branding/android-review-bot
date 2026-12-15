@@ -39,6 +39,8 @@ on:
   issue_comment:
     types: [created]
 
+permissions: {}  # 쓰기는 모두 App 토큰으로 한다
+
 jobs:
   review:
     # PR: draft·fork·봇 작성 PR 제외 / 코멘트: PR에 달린 재리뷰 요청만
@@ -51,12 +53,15 @@ jobs:
         && github.event.issue.pull_request
         && github.event.comment.user.login == 'JaesungLeee'
         && startsWith(github.event.comment.body, '@리뷰매숑이 review'))
-    runs-on: ubuntu-latest
-    permissions: {}  # 쓰기는 모두 App 토큰으로 한다
+
+    # 워크플로우 단위로 걸면 조건에 안 맞는 PR 코멘트도 진행 중인 리뷰를 취소하므로 job 단위로 건다.
     concurrency:
-      group: pr-review-${{ github.repository }}-${{ github.event.pull_request.number || github.event.issue.number }}
+      group: pr-review-${{ github.event.pull_request.number || github.event.issue.number }}
       cancel-in-progress: true
+
+    runs-on: ubuntu-latest
     timeout-minutes: 20
+
     steps:
       - uses: mash-up-branding/android-review-bot@<커밋 SHA>  # main
         with:
