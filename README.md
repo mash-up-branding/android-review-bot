@@ -4,6 +4,7 @@ Claude API로 Android PR을 리뷰하는 GitHub Actions 봇이다. 모델은 결
 
 | 파일 | 역할 |
 |---|---|
+| `action.yml` | 앱 레포 워크플로가 부르는 composite action. App 토큰 발급 → Python 설치 → `review.py` 실행 |
 | `review.py` | 진입점. `reviewbot.cli.main`을 부른다 |
 | `reviewbot/cli.py` | 인자·환경 변수 처리, dry-run/게시 분기 |
 | `reviewbot/pipeline.py` | PR 수집 → 사전 판정 → LLM 호출 → 결과 정리 흐름 |
@@ -25,6 +26,60 @@ Claude API로 Android PR을 리뷰하는 GitHub Actions 봇이다. 모델은 결
 
 리뷰 대상 레포의 `.claude/rules/*.md`도 PR base 브랜치 기준으로 읽어 시스템 프롬프트에 붙인다. frontmatter에 `paths`가 있는 Rule은 변경 파일 경로에 맞을 때만 붙인다.
 
+## 앱 레포에서 쓰기
+
+앱 레포 워크플로에서 이 레포를 composite action으로 부른다. 액션을 부르면 그 커밋의 봇 코드가 함께 내려오므로 봇 레포를 따로 checkout하지 않는다. 액션은 PR 코드를 checkout하거나 실행하지 않고 GitHub API로만 읽는다.
+
+```yaml
+name: AI Review
+
+on:
+  pull_request_target:
+    types: [opened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+jobs:
+  review:
+    # PR: draft·fork·봇 작성 PR 제외 / 코멘트: PR에 달린 재리뷰 요청만
+    if: >-
+      (github.event_name == 'pull_request_target'
+        && !github.event.pull_request.draft
+        && github.event.pull_request.head.repo.full_name == github.repository
+        && github.event.pull_request.user.type != 'Bot')
+      || (github.event_name == 'issue_comment'
+        && github.event.issue.pull_request
+        && github.event.comment.user.login == 'JaesungLeee'
+        && startsWith(github.event.comment.body, '@리뷰매숑이 review'))
+    runs-on: ubuntu-latest
+    permissions: {}  # 쓰기는 모두 App 토큰으로 한다
+    concurrency:
+      group: ai-review-${{ github.repository }}-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
+    timeout-minutes: 20
+    steps:
+      - uses: mash-up-branding/android-review-bot@<커밋 SHA>  # main
+        with:
+          pr-number: ${{ github.event.pull_request.number || github.event.issue.number }}
+          client-id: ${{ vars.REVIEW_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEW_BOT_PRIVATE_KEY }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          api-key-expires-at: ${{ vars.ANTHROPIC_API_KEY_EXPIRES_AT }}
+```
+
+봇은 브랜치나 태그가 아니라 `@<커밋 SHA>`로 고정한다. `pull_request_target`은 시크릿을 가진 채 base 브랜치 워크플로로 돌기 때문에, 고정하지 않으면 봇 레포 변경이 앱 레포에 바로 들어간다. 봇을 올릴 때는 SHA를 바꾸는 PR을 앱 레포에 연다.
+
+| 입력 | 앱 레포 값 | 용도 |
+|---|---|---|
+| `pr-number` | 이벤트의 PR 번호 | 리뷰할 PR |
+| `client-id` | Variable `REVIEW_BOT_CLIENT_ID` | App 설치 토큰 발급. 토큰 범위는 호출한 레포 하나다 |
+| `private-key` | Secret `REVIEW_BOT_PRIVATE_KEY` | App 설치 토큰 발급 |
+| `anthropic-api-key` | Secret `ANTHROPIC_API_KEY` | Claude API 호출 |
+| `api-key-expires-at` | Variable `ANTHROPIC_API_KEY_EXPIRES_AT` | API 키 만료일(`YYYY-MM-DD`, 선택). 만료 14일 전부터 요약에 경고를 남긴다 |
+| `dry-run` | `'true'` / `'false'`(기본) | `'true'`면 게시하지 않고 결과만 로그에 출력한다 |
+
+API 키를 교체할 때는 `ANTHROPIC_API_KEY`와 `ANTHROPIC_API_KEY_EXPIRES_AT`을 **함께** 바꾼다.
+
 ## 로컬 dry-run
 
 게시하지 않고 결과만 출력한다. Claude를 호출하는 PR이면 API 비용이 든다.
@@ -36,14 +91,3 @@ cp .env.example .env   # ANTHROPIC_API_KEY, GITHUB_TOKEN(`gh auth token` 값)을
 ```
 
 `.env`는 git에 올리지 않는다. 셸에 같은 이름의 환경 변수가 있으면 그 값이 우선한다. GitHub Actions에서는 `.env` 없이 시크릿이 환경 변수로 들어온다.
-
-## 리뷰 대상 레포에 필요한 시크릿과 variable
-
-| 종류 | 이름 | 용도 |
-|---|---|---|
-| Variable | `REVIEW_BOT_CLIENT_ID` | App 설치 토큰 발급 |
-| Secret | `REVIEW_BOT_PRIVATE_KEY` | App 설치 토큰 발급 |
-| Secret | `ANTHROPIC_API_KEY` | Claude API 호출 |
-| Variable | `ANTHROPIC_API_KEY_EXPIRES_AT` | API 키 만료일(`YYYY-MM-DD`). 만료 14일 전부터 요약에 경고를 남긴다 |
-
-API 키를 교체할 때는 `ANTHROPIC_API_KEY`와 `ANTHROPIC_API_KEY_EXPIRES_AT`을 **함께** 바꾼다.
