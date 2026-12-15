@@ -47,7 +47,7 @@ def render_summary(review: Review) -> str:
         "",
         f"<sub>리뷰 기준 커밋 {review.pr.head_sha[:7]} · 재리뷰는 `@리뷰매숑이 review` 코멘트로 요청한다</sub>",
         "",
-        # workflow_run 재판정이 ①③을 다시 읽는 마커
+        # 재리뷰 때 publish가 기존 요약 코멘트를 찾는 마커. ①③ 판정 값도 함께 남긴다
         f"{SUMMARY_MARKER} sha={review.pr.head_sha} allowed={int(review.allowed)} "
         f"serious={review.serious} skipped={int(bool(review.skipped))} run={review.run_id} -->",
     ]
