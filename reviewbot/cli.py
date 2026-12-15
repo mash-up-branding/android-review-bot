@@ -1,8 +1,5 @@
 """리뷰매숑이: PR을 수집해 Claude로 리뷰하고 결과를 게시한다.
 
-모델은 결과를 JSON으로만 돌려주고, 검증·게시·최종 판단은 이 코드가 한다.
-리뷰 기준은 이 레포의 prompts/prompt.md·severity.md와 리뷰 대상 레포의 .claude/rules/*.md다.
-
     python review.py --pr 123 [--repo owner/name] [--dry-run]
 
 환경 변수 (로컬에서는 .env에 둔다. .env.example 참고)
