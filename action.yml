@@ -2,9 +2,18 @@ name: 리뷰매숑이
 description: Claude API로 PR을 리뷰하고 요약 코멘트, 인라인 코멘트, check run을 남긴다.
 
 inputs:
+  mode:
+    description: "'review'(기본)는 리뷰, 'recheck'는 CI 완료 후 ②만 다시 읽어 최종 판단을 갱신한다(Claude 호출 없음)"
+    required: false
+    default: review
   pr-number:
-    description: 리뷰할 PR 번호
-    required: true
+    description: 리뷰할 PR 번호. review 모드에서 필요하다
+    required: false
+    default: ''
+  head-sha:
+    description: CI가 돈 커밋 SHA. recheck 모드에서 필요하다
+    required: false
+    default: ''
   client-id:
     description: GitHub App Client ID
     required: true
@@ -12,8 +21,9 @@ inputs:
     description: GitHub App private key
     required: true
   anthropic-api-key:
-    description: Claude API 키
-    required: true
+    description: Claude API 키. review 모드에서 필요하다
+    required: false
+    default: ''
   api-key-expires-at:
     description: API 키 만료일(YYYY-MM-DD). 만료 14일 전부터 요약에 경고를 남긴다
     required: false
@@ -55,13 +65,34 @@ runs:
       env:
         ACTION_PATH: ${{ github.action_path }}
         REPO: ${{ github.repository }}
+        MODE: ${{ inputs.mode }}
         PR_NUMBER: ${{ inputs.pr-number }}
+        HEAD_SHA: ${{ inputs.head-sha }}
         DRY_RUN: ${{ inputs.dry-run }}
         GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         ANTHROPIC_API_KEY_EXPIRES_AT: ${{ inputs.api-key-expires-at }}
       run: |
-        args=(--repo "$REPO" --pr "$PR_NUMBER")
+        case "$MODE" in
+          review)
+            if [ -z "$PR_NUMBER" ] || [ -z "$ANTHROPIC_API_KEY" ]; then
+              echo "::error::review 모드에는 pr-number와 anthropic-api-key가 필요하다"
+              exit 1
+            fi
+            args=(--repo "$REPO" --pr "$PR_NUMBER")
+            ;;
+          recheck)
+            if [ -z "$HEAD_SHA" ]; then
+              echo "::error::recheck 모드에는 head-sha가 필요하다"
+              exit 1
+            fi
+            args=(--repo "$REPO" --recheck-sha "$HEAD_SHA")
+            ;;
+          *)
+            echo "::error::mode는 review 또는 recheck다: $MODE"
+            exit 1
+            ;;
+        esac
         if [ "$DRY_RUN" = "true" ]; then
           args+=(--dry-run)
         fi

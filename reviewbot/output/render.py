@@ -5,6 +5,11 @@ from __future__ import annotations
 from ..config import SEVERITIES, SUMMARY_MARKER
 from ..review import Finding, Review
 
+# recheck가 이 접두어로 요약의 03·② 줄을 찾아 바꾼다
+VERDICT_PREFIX = "### 03 최종 판단: "
+CI_PREFIX = "- ② 자동 검사: "
+CI_TEXT = {"pass": "통과", "fail": "실패", "pending": "진행 중"}
+
 
 def marker(**values) -> str:
     return "<!-- pr-review " + " ".join(f"{k}={v}" for k, v in values.items()) + " -->"
@@ -19,7 +24,6 @@ def inline_body(review: Review, finding: Finding) -> str:
 def render_summary(review: Review) -> str:
     verdict, _ = review.verdict
     counts = " · ".join(f"{s} {sum(f.severity == s for f in review.findings)}" for s in SEVERITIES)
-    ci_text = {"pass": "통과", "fail": "실패", "pending": "진행 중"}[review.ci]
 
     out = ["## 리뷰매숑이 AI 리뷰", ""]
     out += [f"> ⚠️ {n}" for n in review.notices] + ([""] if review.notices else [])
@@ -40,14 +44,14 @@ def render_summary(review: Review) -> str:
     serious = "확인 못 함" if review.skipped else (f"Critical·High {review.serious}건" if review.serious else "없음")
     out += [
         "",
-        f"### 03 최종 판단: {verdict}",
+        f"{VERDICT_PREFIX}{verdict}",
         f"- ① 허용 변경: {'예' if review.allowed else '아니오'} ({review.allowed_reason})",
-        f"- ② 자동 검사: {ci_text}",
+        f"{CI_PREFIX}{CI_TEXT[review.ci]}",
         f"- ③ 심각한 문제: {serious}",
         "",
         f"<sub>리뷰 기준 커밋 {review.pr.head_sha[:7]} · 재리뷰는 `@리뷰매숑이 review` 코멘트로 요청한다</sub>",
         "",
-        # 재리뷰 때 publish가 기존 요약 코멘트를 찾는 마커. ①③ 판정 값도 함께 남긴다
+        # 재리뷰 때 publish가 기존 요약 코멘트를 찾는 마커. recheck는 sha와 ①③ 판정 값을 읽는다
         f"{SUMMARY_MARKER} sha={review.pr.head_sha} allowed={int(review.allowed)} "
         f"serious={review.serious} skipped={int(bool(review.skipped))} run={review.run_id} -->",
     ]

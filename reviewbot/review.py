@@ -40,14 +40,18 @@ class Review:
 
     @property
     def verdict(self) -> tuple[str, str]:
-        """(최종 판단, check 결과)"""
-        if self.skipped:
-            return "본인 재확인", "neutral"
-        if self.serious or self.ci == "fail":
-            return "수정 필요", "failure"
-        if self.allowed and self.ci == "pass":
-            return "머지 가능", "success"
+        return decide(self.allowed, self.serious, self.ci, bool(self.skipped))
+
+
+def decide(allowed: bool, serious: int, ci: str, skipped: bool) -> tuple[str, str]:
+    """①②③으로 (최종 판단, check 결과)를 정한다. 리뷰와 recheck가 함께 쓴다."""
+    if skipped:
         return "본인 재확인", "neutral"
+    if serious or ci == "fail":
+        return "수정 필요", "failure"
+    if allowed and ci == "pass":
+        return "머지 가능", "success"
+    return "본인 재확인", "neutral"
 
 
 def place_findings(raw: list[dict], files: list[ChangedFile]) -> list[Finding]:

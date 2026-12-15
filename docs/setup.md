@@ -7,7 +7,7 @@
 | 권한 | 수준 | 용도 |
 |---|---|---|
 | Contents | Read | 파일·Rule 읽기, tarball 받기 |
-| Pull requests | Read & write | diff 읽기, 리뷰·코멘트 게시 |
+| Pull requests | Read & write | diff 읽기, 커밋으로 PR 찾기(재판정), 리뷰·코멘트 게시 |
 | Checks | Read & write | `pr-review` 체크 생성, `build`·`lint` 결과 읽기 |
 | Metadata | Read | 기본 |
 
