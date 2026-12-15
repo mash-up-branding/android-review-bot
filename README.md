@@ -34,7 +34,7 @@ Claude API로 Android PR을 리뷰하는 GitHub Actions 봇이다. 모델은 결
 name: PR Review
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, ready_for_review]
   issue_comment:
     types: [created]
@@ -43,7 +43,7 @@ jobs:
   review:
     # PR: draft·fork·봇 작성 PR 제외 / 코멘트: PR에 달린 재리뷰 요청만
     if: >-
-      (github.event_name == 'pull_request_target'
+      (github.event_name == 'pull_request'
         && !github.event.pull_request.draft
         && github.event.pull_request.head.repo.full_name == github.repository
         && github.event.pull_request.user.type != 'Bot')
@@ -67,7 +67,9 @@ jobs:
           api-key-expires-at: ${{ vars.ANTHROPIC_API_KEY_EXPIRES_AT }}
 ```
 
-봇은 브랜치나 태그가 아니라 `@<커밋 SHA>`로 고정한다. `pull_request_target`은 시크릿을 가진 채 base 브랜치 워크플로로 돌기 때문에, 고정하지 않으면 봇 레포 변경이 앱 레포에 바로 들어간다. 봇을 올릴 때는 SHA를 바꾸는 PR을 앱 레포에 연다.
+트리거는 `pull_request_target`이 아니라 `pull_request`를 쓴다. GitHub는 public 레포에서 `pull_request_target`을 기본 정책으로 막아 워크플로가 `startup_failure`로 끝난다([문서](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)). `pull_request`는 fork PR에 시크릿을 주지 않지만, 위 조건이 같은 레포에서 연 PR만 통과시키므로 시크릿과 App 토큰을 그대로 쓴다.
+
+봇은 브랜치나 태그가 아니라 `@<커밋 SHA>`로 고정한다. 워크플로는 시크릿을 가진 채 돌기 때문에, 고정하지 않으면 봇 레포 변경이 앱 레포에 바로 들어간다. 봇을 올릴 때는 SHA를 바꾸는 PR을 앱 레포에 연다.
 
 | 입력 | 앱 레포 값 | 용도 |
 |---|---|---|
